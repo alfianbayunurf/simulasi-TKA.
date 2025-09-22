@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi TKA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom right, #f8fafc, #e2e8f0);
+        }
+        .quiz-card {
+            background-color: white;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            transition: all 0.3s ease-in-out;
+            border: 1px solid #e2e8f0;
+        }
+        .option-btn {
+            transition: background-color 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .option-btn:not(:disabled):hover {
+            background-color: #f1f5f9;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .option-btn.correct {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+            color: #065f46;
+            font-weight: 600;
+        }
+        .option-btn.incorrect {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+            color: #991b1b;
+            font-weight: 600;
+        }
+        .progress-bar-inner {
+            transition: width 0.5s ease-in-out;
+        }
+        .timer-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            flex-shrink: 0; /* Ensures the circle doesn't shrink on small screens */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        .structured-explanation ol {
+            list-style-type: decimal;
+            padding-left: 1.5rem;
+        }
+        .structured-explanation li {
+            margin-bottom: 0.5rem;
+        }
+        .recap-item {
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .recap-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <main id="app-container" class="w-full max-w-3xl">
+        <div id="start-screen" class="quiz-card p-8 md:p-12 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">
+                <span class="text-blue-600">🧠</span> Simulasi TKA
+            </h1>
+            <p class="text-slate-600 mb-8 text-lg">Silahkan sesuaikan dengan mapel yang ingin kamu pelajari.</p>
+            <div class="mb-6 text-left">
+                <h3 class="text-xl font-bold mb-2 text-slate-800">✨ Buat Kuis Dinamis ✨</h3>
+                <label for="subject-select" class="block text-sm font-medium text-slate-700 mb-1">Pilih Mata Pelajaran TKA</label>
+                <select id="subject-select" class="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                    <option value="" disabled selected>-- Pilih Mata Pelajaran --</option>
+                    <option value="Sosiologi">Sosiologi</option>
+                    <option value="Matematika">Matematika</option>
+                    <option value="Bahasa Inggris">Bahasa Inggris</option>
+                    <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                    <option value="PKWU">PKWU (Prakarya dan Kewirausahaan)</option>
+                </select>
+                <label for="bab-select" id="bab-label" class="block text-sm font-medium text-slate-700 mb-1 hidden">Pilih Bab</label>
+                <select id="bab-select" class="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 hidden" disabled>
+                    <option value="" disabled selected>-- Pilih Bab --</option>
+                </select>
+                <label for="question-count-select" id="question-count-label" class="block text-sm font-medium text-slate-700 mb-1 hidden">Jumlah Soal</label>
+                <select id="question-count-select" class="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 hidden" disabled>
+                    <option value="10">10 Soal</option>
+                    <option value="20">20 Soal</option>
+                    <option value="30">30 Soal</option>
+                    <option value="40">40 Soal</option>
+                    <option value="50">50 Soal</option>
+                </select>
+                <label for="time-limit-select" id="time-limit-label" class="block text-sm font-medium text-slate-700 mb-1 hidden">Waktu per Soal</label>
+                <select id="time-limit-select" class="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4 hidden" disabled>
+                    <option value="10">10 detik</option>
+                    <option value="20" selected>20 detik</option>
+                    <option value="30">30 detik</option>
+                    <option value="45">45 detik</option>
+                    <option value="60">60 detik</option>
+                </select>
+                <button id="generate-btn" class="w-full mt-4 bg-purple-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-purple-700 transition-transform transform hover:scale-105 shadow-lg flex items-center justify-center" disabled>
+                    <span id="generate-text">Buat Kuis</span>
+                    <div id="generate-loader" class="loader ml-3 hidden"></div>
+                </button>
+            </div>
+            <p class="text-sm text-slate-500 italic mt-6">SELAMAT BERJUANG SEMOGA SUKSES</p>
+            <div class="mt-8 pt-4 border-t border-slate-200">
+                <button id="history-btn" class="w-full bg-slate-200 text-slate-800 font-bold py-3 px-6 rounded-xl hover:bg-slate-300 transition-transform transform hover:scale-105 shadow-lg">Lihat Riwayat</button>
+            </div>
+            <p id="user-info" class="text-xs text-slate-400 mt-4 break-all">ID Pengguna: Tidak Terdeteksi</p>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="mb-4">
+                <div class="flex justify-between items-center mb-2 text-sm text-slate-600 font-medium">
+                    <p>Pertanyaan <span id="question-counter"></span> dari <span id="total-questions"></span></p>
+                    <p>Skor: <span id="current-score">0</span></p>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full progress-bar-inner" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="quiz-card p-8 md:p-12">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between mb-6">
+                    <div class="flex-1 pr-0 sm:pr-4">
+                        <div id="story-text" class="text-base text-slate-700 bg-slate-100 rounded-lg p-4 mb-4 hidden"></div>
+                        <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-slate-800"></h2>
+                    </div>
+                    <div class="flex items-center mt-4 sm:mt-0">
+                        <button id="speaker-btn" class="text-slate-600 hover:text-blue-600 transition-colors p-2 rounded-full">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                                <path d="M13.5 4.5a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-1.5a1.5 1.5 0 0 1-1.5-1.5v-4.5z" />
+                                <path fill-rule="evenodd" d="M18.955 3.012a.75.75 0 0 0-1.134-.142L12 8.422 6.179 2.87a.75.75 0 0 0-1.134.142A4.5 4.5 0 0 0 3 6.64v10.394A4.5 4.5 0 0 0 6.179 21.365a.75.75 0 0 0 1.134-.142L12 15.579l5.821 5.649a.75.75 0 0 0 1.134.142 4.5 4.5 0 0 0 3.176-3.527V6.64a4.5 4.5 0 0 0-3.176-3.628Z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                        <div class="timer-circle ml-4 text-slate-800 bg-slate-100" id="timer-display"></div>
+                    </div>
+                </div>
+                <div class="space-y-4" id="options-container"></div>
+                <div class="hidden mt-6 p-4 rounded-lg text-slate-700" id="feedback-container">
+                    <p class="text-base" id="feedback-text"></p>
+                    <button class="mt-4 bg-indigo-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-indigo-700 transition-colors flex items-center justify-center" id="extra-explanation-btn">
+                        <span id="explanation-text">✨ Dapatkan Penjelasan Lebih Lanjut ✨</span>
+                        <div class="loader ml-2 hidden" id="explanation-loader"></div>
+                    </button>
+                    <!-- Container for the new structured explanation -->
+                    <div id="structured-explanation-container" class="mt-4 text-sm hidden structured-explanation"></div>
+                </div>
+                <button class="hidden w-full mt-6 bg-slate-800 text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-900 transition-transform transform hover:scale-105 shadow-lg" id="next-btn">Lanjut</button>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden quiz-card p-8 md:p-12 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2">Kuis Selesai!</h1>
+            <p class="text-slate-600 mb-6 text-lg">Kamu telah menyelesaikan kuis ini. Lihat hasilnya di bawah.</p>
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-8">
+                <p class="text-lg text-slate-700">Skor Akhirmu:</p>
+                <p class="text-6xl font-bold text-blue-600 my-2" id="final-score">0/10</p>
+                <p class="text-xl text-blue-800 font-semibold" id="score-percentage"></p>
+            </div>
+            <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
+                <button class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-blue-700 transition-transform transform hover:scale-105 shadow-lg" id="repeat-btn">Ulangi Kuis</button>
+                <button class="w-full bg-purple-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-purple-700 transition-transform transform hover:scale-105 shadow-lg" id="new-quiz-btn">Buat Kuis Baru</button>
+            </div>
+        </div>
+
+        <div id="history-screen" class="hidden quiz-card p-8 md:p-12 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">Riwayat Kuis</h1>
+            <p class="text-slate-600 mb-6 text-lg">Pelajari kembali hasilmu untuk evaluasi.</p>
+            <div class="overflow-x-auto rounded-lg border border-slate-200 shadow-sm">
+                <table class="w-full table-auto text-sm text-left text-slate-500">
+                    <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3">Tanggal</th>
+                            <th scope="col" class="px-6 py-3">Mata Pelajaran</th>
+                            <th scope="col" class="px-6 py-3">Bab</th>
+                            <th scope="col" class="px-6 py-3 text-right">Skor</th>
+                            <th scope="col" class="px-6 py-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body" class="bg-white divide-y divide-slate-200">
+                        <tr><td colspan="5" class="px-6 py-4 text-center text-slate-400">Memuat riwayat...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button id="back-to-start-btn" class="w-full mt-6 bg-slate-800 text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-900 transition-transform transform hover:scale-105 shadow-lg">Kembali ke Menu Utama</button>
+        </div>
+
+        <div id="recap-screen" class="hidden quiz-card p-8 md:p-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">Rekap Kuis</h1>
+            <div class="space-y-8" id="recap-container"></div>
+            <button id="back-to-history-btn" class="w-full mt-6 bg-slate-800 text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-900 transition-transform transform hover:scale-105 shadow-lg">Kembali ke Riwayat</button>
+        </div>
+
+        <!-- Message/Modal container -->
+        <div id="message-container" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex justify-center items-center p-4">
+            <div id="message-box" class="bg-white p-6 rounded-xl shadow-2xl text-center max-w-sm w-full">
+                <p id="message-text" class="text-slate-700 font-semibold mb-4"></p>
+                <button id="message-close-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">OK</button>
+            </div>
+        </div>
+
+    </main>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, getDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    
+    // Data bab untuk setiap mata pelajaran
+    const babData = {
+        "Sosiologi": [
+            "Lingkup Ilmu Sosiologi",
+            "Nilai dan Norma Sosial",
+            "Interaksi Sosial",
+            "Proses Sosialisasi dan Pembentukan Kepribadian",
+            "Perilaku Menyimpang dan Pengendalian Sosial",
+            "Struktur Sosial dalam Masyarakat",
+            "Konflik Sosial dan Integrasi Sosial",
+            "Mobilitas Sosial",
+            "Masyarakat Multikultural",
+            "Perubahan Sosial",
+            "Lembaga Sosial",
+            "Metode Penelitian Sosial"
+        ],
+        "Matematika": [
+            "Himpunan dan Operasi Bilangan",
+            "Aljabar dan Aritmatika",
+            "Eksponen, Bentuk Akar, dan Logaritma",
+            "Persamaan dan Fungsi Kuadrat",
+            "Sistem Persamaan dan Pertidaksamaan Linear",
+            "Matriks",
+            "Persamaan Lingkaran dan Garis Singgung",
+            "Fungsi Komposisi dan Fungsi Invers",
+            "Geometri (Bangun Datar dan Ruang)",
+            "Trigonometri",
+            "Barisan dan Deret",
+            "Statistika dan Peluang",
+            "Kalkulus",
+            "Penalaran Analisis"
+        ],
+        "Bahasa Inggris": [
+            "Main idea, main topic, and purpose of the text",
+            "Inference",
+            "Detailed information and stated unstated question",
+            "Attitude expressed",
+            "Synonyms",
+            "Reference",
+            "Preceding-following",
+            "Two texts questions",
+            "Cloze test",
+            "Paraphrasing and summarizing",
+            "Organization ideas"
+        ],
+        "Bahasa Indonesia": [
+            "Penalaran Induktif",
+            "Penalaran Deduktif",
+            "Penalaran Kuantitatif",
+            "Semantik",
+            "Sintaksis",
+            "Morfologi",
+            "Paragraf",
+            "Hipotesis Bahasa",
+            "Ejaan yang Disempurnakan",
+            "Konjungsi",
+            "Kalimat Efektif",
+            "Teks Saintek dan Sosial",
+            "Teks Sastra"
+        ],
+        "PKWU": ["Kerajinan", "Rekayasa", "Budidaya", "Pengolahan"]
+    };
+
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const historyScreen = document.getElementById('history-screen');
+    const recapScreen = document.getElementById('recap-screen');
+    const nextBtn = document.getElementById('next-btn');
+    const repeatBtn = document.getElementById('repeat-btn');
+    const newQuizBtn = document.getElementById('new-quiz-btn');
+    const generateBtn = document.getElementById('generate-btn');
+    const historyBtn = document.getElementById('history-btn');
+    const backToStartBtn = document.getElementById('back-to-start-btn');
+    const backToHistoryBtn = document.getElementById('back-to-history-btn');
+    const subjectSelect = document.getElementById('subject-select');
+    const babSelect = document.getElementById('bab-select');
+    const babLabel = document.getElementById('bab-label');
+    const questionCountSelect = document.getElementById('question-count-select');
+    const questionCountLabel = document.getElementById('question-count-label');
+    const timeLimitSelect = document.getElementById('time-limit-select');
+    const timeLimitLabel = document.getElementById('time-limit-label');
+    const generateLoader = document.getElementById('generate-loader');
+    const generateText = document.getElementById('generate-text');
+    const userInfo = document.getElementById('user-info');
+    const historyTableBody = document.getElementById('history-table-body');
+    const recapContainer = document.getElementById('recap-container');
+    const messageContainer = document.getElementById('message-container');
+    const messageText = document.getElementById('message-text');
+    const messageCloseBtn = document.getElementById('message-close-btn');
+
+    const storyText = document.getElementById('story-text');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const feedbackContainer = document.getElementById('feedback-container');
+    const feedbackText = document.getElementById('feedback-text');
+    const extraExplanationBtn = document.getElementById('extra-explanation-btn');
+    const explanationLoader = document.getElementById('explanation-loader');
+    const explanationText = document.getElementById('explanation-text');
+    const structuredExplanationContainer = document.getElementById('structured-explanation-container');
+
+    const questionCounter = document.getElementById('question-counter');
+    const totalQuestionsSpan = document.getElementById('total-questions');
+    const progressBar = document.getElementById('progress-bar');
+    const currentScoreSpan = document.getElementById('current-score');
+    const finalScore = document.getElementById('final-score');
+    const scorePercentage = document.getElementById('score-percentage');
+    const timerDisplay = document.getElementById('timer-display');
+    const speakerBtn = document.getElementById('speaker-btn');
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let questions = [];
+    let quizRecap = [];
+    let timer;
+    let timePerQuestion;
+
+    // Firebase related variables
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+    let db, auth, userId;
+    let unsubscribeHistory = null;
+    let isAuthReady = false;
+
+    // Utility functions for API
+    const API_KEY = "";
+    const GENERATION_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+    const TTS_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${API_KEY}`;
+
+    function showScreen(screenId) {
+        startScreen.classList.add('hidden');
+        quizScreen.classList.add('hidden');
+        resultScreen.classList.add('hidden');
+        historyScreen.classList.add('hidden');
+        recapScreen.classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function showMessage(message) {
+        messageText.textContent = message;
+        messageContainer.classList.remove('hidden');
+    }
+
+    function populateBabDropdown(subject) {
+        babSelect.innerHTML = '<option value="" disabled selected>-- Pilih Bab --</option>';
+        if (subject) {
+            babSelect.innerHTML += '<option value="Uji Coba TKA">Uji Coba TKA</option>';
+            if (babData[subject]) {
+                babData[subject].forEach(bab => {
+                    const option = document.createElement('option');
+                    option.value = bab;
+                    option.textContent = bab;
+                    babSelect.appendChild(option);
+                });
+            }
+            babLabel.classList.remove('hidden');
+            babSelect.classList.remove('hidden');
+            babSelect.disabled = false;
+        } else {
+            babLabel.classList.add('hidden');
+            babSelect.classList.add('hidden');
+            babSelect.disabled = true;
+        }
+    }
+
+    function checkGenerateButtonState() {
+        const subject = subjectSelect.value;
+        const bab = babSelect.value;
+        const questionCount = questionCountSelect.value;
+        const timeLimit = timeLimitSelect.value;
+
+        if (subject) {
+            babLabel.classList.remove('hidden');
+            babSelect.classList.remove('hidden');
+            questionCountLabel.classList.remove('hidden');
+            questionCountSelect.classList.remove('hidden');
+            timeLimitLabel.classList.remove('hidden');
+            timeLimitSelect.classList.remove('hidden');
+            babSelect.disabled = false;
+            questionCountSelect.disabled = false;
+            timeLimitSelect.disabled = false;
+        } else {
+            babLabel.classList.add('hidden');
+            babSelect.classList.add('hidden');
+            questionCountLabel.classList.add('hidden');
+            questionCountSelect.classList.add('hidden');
+            timeLimitLabel.classList.add('hidden');
+            timeLimitSelect.classList.add('hidden');
+            babSelect.disabled = true;
+            questionCountSelect.disabled = true;
+            timeLimitSelect.disabled = true;
+        }
+
+        generateBtn.disabled = !(subject && bab && questionCount && timeLimit);
+    }
+
+    async function generateQuiz(subject, bab, questionCount) {
+        setLoadingState(generateBtn, generateText, generateLoader, true, "Membuat Soal...");
+        try {
+            const systemPrompt = "Anda adalah seorang ahli mata pelajaran TKA yang membuat soal pilihan ganda untuk ujian. Buat " + questionCount + " pertanyaan pilihan ganda (dengan 5 pilihan jawaban, 1 jawaban benar, dan 1 kalimat rasional singkat). Jika relevan dengan topik, buatlah teks bacaan atau cerita terpisah untuk setiap soal. Pastikan semua jawaban terkait dengan topik yang diberikan dan relevan untuk ujian TKA. Format keluaran harus berupa array JSON dari objek.";
+            
+            const userQuery = bab === "Uji Coba TKA"
+                ? `Buatkan saya ${questionCount} pertanyaan pilihan ganda tentang mata pelajaran ${subject} untuk ujian TKA.`
+                : `Buatkan saya ${questionCount} pertanyaan pilihan ganda tentang bab ${bab} dari mata pelajaran ${subject} untuk ujian TKA.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "story": { "type": "STRING", "nullable": true },
+                                "question": { "type": "STRING" },
+                                "answerOptions": {
+                                    "type": "ARRAY",
+                                    "items": {
+                                        "type": "OBJECT",
+                                        "properties": {
+                                            "text": { "type": "STRING" },
+                                            "isCorrect": { "type": "BOOLEAN" },
+                                            "rationale": { "type": "STRING" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const response = await fetch(GENERATION_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const result = await response.json();
+            const jsonString = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!jsonString) throw new Error("Format respons tidak valid.");
+            
+            questions = JSON.parse(jsonString);
+            quizRecap = [];
+            
+            timePerQuestion = parseInt(timeLimitSelect.value, 10);
+            
+            startQuiz();
+
+        } catch (error) {
+            console.error("Gagal membuat kuis:", error);
+            showMessage("Gagal membuat kuis. Coba lagi.");
+        } finally {
+            setLoadingState(generateBtn, generateText, generateLoader, false, "Buat Kuis");
+        }
+    }
+
+    async function getExtraExplanation(question, answer) {
+        setLoadingState(extraExplanationBtn, explanationText, explanationLoader, true, "Mengambil Penjelasan...");
+        structuredExplanationContainer.classList.add('hidden');
+        try {
+            const prompt = `Berikan penjelasan rinci dan mendalam dalam format langkah-langkah berurutan tentang mengapa pernyataan ini benar: "${answer}" untuk pertanyaan ini: "${question}". Buat setiap langkah sebagai poin terpisah dalam array JSON.`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: { "type": "STRING" }
+                    }
+                }
+            };
+
+            const response = await fetch(GENERATION_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const result = await response.json();
+            const jsonString = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const explanationSteps = JSON.parse(jsonString);
+            
+            if (explanationSteps && explanationSteps.length > 0) {
+                const ol = document.createElement('ol');
+                explanationSteps.forEach(step => {
+                    const li = document.createElement('li');
+                    li.textContent = step;
+                    ol.appendChild(li);
+                });
+                structuredExplanationContainer.innerHTML = '';
+                structuredExplanationContainer.appendChild(ol);
+                structuredExplanationContainer.classList.remove('hidden');
+            } else {
+                structuredExplanationContainer.innerHTML = 'Maaf, penjelasan tambahan tidak dapat ditemukan.';
+                structuredExplanationContainer.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error("Gagal mendapatkan penjelasan:", error);
+            structuredExplanationContainer.innerHTML = 'Maaf, terjadi kesalahan. Tidak dapat memuat penjelasan tambahan.';
+            structuredExplanationContainer.classList.remove('hidden');
+        } finally {
+            setLoadingState(extraExplanationBtn, explanationText, explanationLoader, false, "✨ Dapatkan Penjelasan Lebih Lanjut ✨");
+        }
+    }
+
+    async function speakQuestion(text) {
+        speakerBtn.disabled = true;
+        try {
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Ucapkan dalam bahasa Indonesia dengan suara yang jelas: ${text}` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Iapetus" }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            const response = await fetch(TTS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const result = await response.json();
+            const audioData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            const mimeType = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.mimeType;
+
+            if (audioData && mimeType) {
+                const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                if (!sampleRateMatch) throw new Error("Gagal mendapatkan sample rate.");
+                const sampleRate = parseInt(sampleRateMatch[1], 10);
+                const pcmData = base64ToArrayBuffer(audioData);
+                const pcm16 = new Int16Array(pcmData);
+                const wavBlob = pcmToWav(pcm16, sampleRate);
+                const audioUrl = URL.createObjectURL(wavBlob);
+                const audio = new Audio(audioUrl);
+                audio.play();
+            } else {
+                throw new Error("Data audio tidak ditemukan.");
+            }
+        } catch (error) {
+            console.error("Gagal memutar audio:", error);
+        } finally {
+            speakerBtn.disabled = false;
+        }
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binaryString = window.atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    function pcmToWav(pcmData, sampleRate) {
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * bitsPerSample / 8;
+        const blockAlign = numChannels * bitsPerSample / 8;
+        const buffer = new ArrayBuffer(44 + pcmData.byteLength);
+        const view = new DataView(buffer);
+
+        // RIFF chunk descriptor
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, 36 + pcmData.byteLength, true);
+        writeString(view, 8, 'WAVE');
+
+        // FMT sub-chunk
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+
+        // data sub-chunk
+        writeString(view, 36, 'data');
+        view.setUint32(40, pcmData.byteLength, true);
+
+        // write the PCM data
+        let offset = 44;
+        for (let i = 0; i < pcmData.length; i++, offset += 2) {
+            view.setInt16(offset, pcmData[i], true);
+        }
+
+        return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    }
+
+    function setLoadingState(button, textElement, loaderElement, isLoading, newText) {
+        if (isLoading) {
+            button.disabled = true;
+            textElement.classList.add('hidden');
+            loaderElement.classList.remove('hidden');
+        } else {
+            button.disabled = false;
+            textElement.classList.remove('hidden');
+            loaderElement.classList.add('hidden');
+            textElement.textContent = newText;
+        }
+    }
+
+    function startQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizRecap = [];
+        totalQuestionsSpan.textContent = questions.length;
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex < questions.length) {
+            const currentQuestion = questions[currentQuestionIndex];
+            questionCounter.textContent = currentQuestionIndex + 1;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+            currentScoreSpan.textContent = score;
+
+            if (currentQuestion.story) {
+                storyText.textContent = currentQuestion.story;
+                storyText.classList.remove('hidden');
+            } else {
+                storyText.classList.add('hidden');
+            }
+
+            questionText.textContent = currentQuestion.question;
+            optionsContainer.innerHTML = '';
+            
+            currentQuestion.answerOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.classList.add('w-full', 'p-4', 'text-left', 'border', 'border-slate-300', 'rounded-xl', 'option-btn');
+                button.onclick = () => selectAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+
+            feedbackContainer.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            extraExplanationBtn.classList.add('hidden');
+            structuredExplanationContainer.classList.add('hidden');
+            
+            startTimer();
+        } else {
+            showResults();
+        }
+    }
+
+    function startTimer() {
+        let timeLeft = timePerQuestion;
+        timerDisplay.textContent = timeLeft;
+        timerDisplay.classList.remove('bg-red-100');
+        timerDisplay.classList.add('bg-slate-100');
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+            
+            if (timeLeft <= 5) {
+                timerDisplay.classList.remove('bg-slate-100');
+                timerDisplay.classList.add('bg-red-100');
+            }
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                selectAnswer(null, null);
+            }
+        }, 1000);
+    }
+
+    function selectAnswer(selectedOption, button) {
+        clearInterval(timer);
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        const correctOption = currentQuestion.answerOptions.find(option => option.isCorrect);
+        const userAnswerText = selectedOption ? selectedOption.text : "Waktu Habis";
+        
+        if (selectedOption && selectedOption.isCorrect) {
+            score++;
+            feedbackContainer.classList.remove('bg-red-100');
+            feedbackContainer.classList.add('bg-green-100');
+            feedbackText.innerHTML = `<strong class="font-bold text-green-800">Benar!</strong> ${selectedOption.rationale}`;
+        } else {
+            feedbackContainer.classList.remove('bg-green-100');
+            feedbackContainer.classList.add('bg-red-100');
+            if (!selectedOption) {
+                feedbackText.innerHTML = `<strong class="font-bold text-red-800">Waktu habis!</strong> Jawaban yang benar adalah: ${correctOption.text}.<br>${correctOption.rationale}`;
+            } else {
+                feedbackText.innerHTML = `<strong class="font-bold text-red-800">Salah.</strong> Jawaban yang benar adalah: ${correctOption.text}.<br>${correctOption.rationale}`;
+            }
+        }
+
+        Array.from(optionsContainer.children).forEach((btn, index) => {
+            const option = currentQuestion.answerOptions[index];
+            btn.disabled = true;
+            if (option.isCorrect) {
+                btn.classList.add('correct');
+            } else if (btn === button) {
+                btn.classList.add('incorrect');
+            }
+        });
+
+        currentScoreSpan.textContent = score;
+        feedbackContainer.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+        extraExplanationBtn.classList.remove('hidden');
+
+        extraExplanationBtn.onclick = () => {
+            getExtraExplanation(currentQuestion.question, correctOption.text);
+        };
+
+        quizRecap.push({
+            question: currentQuestion.question,
+            story: currentQuestion.story || null,
+            userAnswer: userAnswerText,
+            correctAnswer: correctOption.text,
+            rationale: correctOption.rationale
+        });
+    }
+
+    function showResults() {
+        showScreen('result-screen');
+        finalScore.textContent = `${score}/${questions.length}`;
+        const percentage = Math.round((score / questions.length) * 100);
+        scorePercentage.textContent = `${percentage}% Jawaban Benar`;
+        
+        const subject = subjectSelect.value;
+        const bab = babSelect.value;
+        if (isAuthReady && userId) {
+            saveQuizResult(subject, bab, score, questions.length, quizRecap);
+        }
+    }
+
+    async function saveQuizResult(subject, bab, score, totalQuestions, recap) {
+        try {
+            await addDoc(collection(db, `artifacts/${appId}/users/${userId}/quiz_history`), {
+                subject: subject,
+                bab: bab,
+                score: score,
+                totalQuestions: totalQuestions,
+                recap: recap,
+                date: new Date().toISOString()
+            });
+        } catch (error) {
+            console.error("Gagal menyimpan hasil kuis:", error);
+        }
+    }
+
+    function loadQuizHistory() {
+        showScreen('history-screen');
+        historyTableBody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-slate-400">Memuat riwayat...</td></tr>';
+        
+        if (unsubscribeHistory) {
+            unsubscribeHistory();
+        }
+
+        if (isAuthReady && userId) {
+            const historyColRef = collection(db, `artifacts/${appId}/users/${userId}/quiz_history`);
+            const q = query(historyColRef, orderBy("date", "desc"));
+            
+            unsubscribeHistory = onSnapshot(q, (querySnapshot) => {
+                const results = [];
+                querySnapshot.forEach((doc) => {
+                    results.push({ id: doc.id, ...doc.data() });
+                });
+                renderHistory(results);
+            }, (error) => {
+                console.error("Gagal memuat riwayat kuis:", error);
+                historyTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-red-500">Gagal memuat riwayat.</td></tr>`;
+            });
+        } else {
+            historyTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-slate-500">Masuk untuk melihat riwayat.</td></tr>`;
+        }
+    }
+    
+    function renderHistory(results) {
+        historyTableBody.innerHTML = '';
+        if (results.length === 0) {
+            historyTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-slate-400">Belum ada riwayat kuis.</td></tr>`;
+            return;
+        }
+        
+        results.forEach(result => {
+            const date = new Date(result.date).toLocaleDateString("id-ID", {
+                year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            const row = document.createElement('tr');
+            row.className = 'bg-white border-b hover:bg-slate-50';
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">${date}</td>
+                <td class="px-6 py-4">${result.subject}</td>
+                <td class="px-6 py-4">${result.bab}</td>
+                <td class="px-6 py-4 text-right font-medium text-slate-900">${result.score} / ${result.totalQuestions}</td>
+                <td class="px-6 py-4 text-center">
+                    <button class="recap-btn bg-blue-500 text-white px-3 py-1 rounded-lg hover:bg-blue-600" data-doc-id="${result.id}">Lihat Rekap</button>
+                </td>
+            `;
+            historyTableBody.appendChild(row);
+        });
+    }
+
+    async function showRecap(docId) {
+        showScreen('recap-screen');
+        recapContainer.innerHTML = '<p class="text-center text-slate-500">Memuat rekap...</p>';
+
+        try {
+            const docRef = doc(db, `artifacts/${appId}/users/${userId}/quiz_history`, docId);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                if (data.recap) {
+                    recapContainer.innerHTML = '';
+                    data.recap.forEach((item, index) => {
+                        const recapItem = document.createElement('div');
+                        recapItem.className = 'recap-item p-4';
+                        
+                        const storyHtml = item.story ? `<p class="text-sm bg-slate-100 rounded-lg p-2 mb-2">${item.story}</p>` : '';
+
+                        recapItem.innerHTML = `
+                            <p class="font-semibold text-slate-800 mb-2">Soal ${index + 1}: ${item.question}</p>
+                            ${storyHtml}
+                            <div class="space-y-2 text-sm">
+                                <p class="font-medium text-slate-600">Jawaban Anda: <span class="text-red-600 font-normal">${item.userAnswer}</span></p>
+                                <p class="font-medium text-slate-600">Jawaban Benar: <span class="text-green-600 font-normal">${item.correctAnswer}</span></p>
+                                <p class="font-medium text-slate-600">Penjelasan:</p>
+                                <p class="text-slate-700">${item.rationale}</p>
+                            </div>
+                        `;
+                        recapContainer.appendChild(recapItem);
+                    });
+                } else {
+                    recapContainer.innerHTML = '<p class="text-center text-red-500">Rekap tidak ditemukan untuk riwayat ini.</p>';
+                }
+            } else {
+                recapContainer.innerHTML = '<p class="text-center text-red-500">Dokumen tidak ditemukan.</p>';
+            }
+        } catch (error) {
+            console.error("Gagal memuat rekap:", error);
+            recapContainer.innerHTML = '<p class="text-center text-red-500">Terjadi kesalahan saat memuat rekap.</p>';
+        }
+    }
+
+
+    nextBtn.addEventListener('click', () => {
+        currentQuestionIndex++;
+        loadQuestion();
+    });
+    
+    repeatBtn.addEventListener('click', () => {
+        startQuiz();
+    });
+    
+    newQuizBtn.addEventListener('click', () => {
+        showScreen('start-screen');
+    });
+
+    historyBtn.addEventListener('click', () => {
+        loadQuizHistory();
+    });
+
+    backToStartBtn.addEventListener('click', () => {
+        showScreen('start-screen');
+        if (unsubscribeHistory) {
+            unsubscribeHistory();
+        }
+    });
+
+    backToHistoryBtn.addEventListener('click', () => {
+        showScreen('history-screen');
+    });
+
+    historyTableBody.addEventListener('click', (event) => {
+        const button = event.target.closest('.recap-btn');
+        if (button) {
+            const docId = button.dataset.docId;
+            showRecap(docId);
+        }
+    });
+
+    subjectSelect.addEventListener('change', (event) => {
+        const selectedSubject = event.target.value;
+        populateBabDropdown(selectedSubject);
+        checkGenerateButtonState();
+    });
+
+    babSelect.addEventListener('change', () => {
+        checkGenerateButtonState();
+    });
+
+    questionCountSelect.addEventListener('change', () => {
+        checkGenerateButtonState();
+    });
+
+    timeLimitSelect.addEventListener('change', () => {
+        checkGenerateButtonState();
+    });
+
+    generateBtn.addEventListener('click', () => {
+        const subject = subjectSelect.value;
+        const bab = babSelect.value;
+        const questionCount = questionCountSelect.value;
+        const timeLimit = timeLimitSelect.value;
+        if (subject && bab && questionCount && timeLimit) {
+            generateQuiz(subject, bab, questionCount);
+        } else {
+            showMessage("Silakan pilih mata pelajaran, bab, jumlah soal, dan waktu.");
+        }
+    });
+
+    speakerBtn.addEventListener('click', () => {
+        speakQuestion(questions[currentQuestionIndex].question);
+    });
+
+    messageCloseBtn.addEventListener('click', () => {
+        messageContainer.classList.add('hidden');
+    });
+    
+    // Inisialisasi Firebase
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    auth = getAuth(app);
+    
+    onAuthStateChanged(auth, async (user) => {
+        isAuthReady = true;
+        if (user) {
+            userId = user.uid;
+            userInfo.textContent = `ID Pengguna: ${userId}`;
+        } else {
+            try {
+                if (typeof __initial_auth_token !== 'undefined') {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Otentikasi Firebase gagal:", error);
+                userInfo.textContent = "ID Pengguna: Gagal Autentikasi";
+            }
+        }
+    });
+
+</script>
+</body>
+</html>
